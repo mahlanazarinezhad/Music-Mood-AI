@@ -1,169 +1,90 @@
-# 🎵 Music Mood AI
-### An Intelligent Music Emotion Recognition System Using Machine Learning
+# Music Mood AI
 
-## 📌 Project Overview
+Desktop application for estimating the emotional dimensions of a music track using
+**Valence** and **Arousal**, then mapping the estimates to four descriptive mood
+quadrants.
 
-Music Mood AI is a Python-based application designed to analyze the emotional characteristics of music using Machine Learning techniques.
+## Project contents
 
-The system predicts two emotional dimensions, **Valence** and **Arousal**, and maps them into four mood categories.
+- `main.py` — CustomTkinter desktop application, audio playback, OpenSMILE feature
+  extraction, model inference, and mood mapping.
+- `models/music_mood_model.joblib` — supplied trained model bundle.
+- `src/train_model_reconstructed.py` — reconstructed training/evaluation script.
+- `requirements.txt` — Python dependencies.
+- `run.bat` — Windows launcher.
+- `tests/test_model_bundle.py` — basic model-bundle integrity test.
 
-## 🎯 Project Objectives
+## Setup (Windows)
 
-- Analyze the emotional characteristics of music.
-- Predict Valence and Arousal values.
-- Classify music into four emotional categories.
-- Provide an easy-to-use graphical interface.
-- Demonstrate the application of Machine Learning in music emotion recognition.
+Use Python 3.14 only if all pinned dependencies install successfully in that
+environment. The supplied model was serialized with scikit-learn 1.9.1, so use
+that exact version when loading it.
 
-## 🧠 Emotion Recognition Model
-
-The project uses the Valence-Arousal model:
-
-| Dimension | Description |
-|---|---|
-| Valence | Represents the positive or negative emotional character of music. |
-| Arousal | Represents the level of energy or intensity. |
-
-The predicted values are mapped into four categories:
-
-| Valence | Arousal | Mood |
-|---|---|---|
-| High | High | Happy / Energetic |
-| High | Low | Calm / Pleasant |
-| Low | High | Angry / Tense |
-| Low | Low | Sad / Melancholic |
-
-The threshold used for this mapping is 5.
-
-## 📊 Dataset
-
-The model was developed using the **DEAM (Database for Emotional Analysis of Music)** dataset.
-
-- Number of samples: 1,802
-- Number of input features: 260
-- Target variables: Valence and Arousal
-
-Dataset website: https://cvml.unige.ch/databases/DEAM/
-
-## ⚙️ Technologies Used
-
-- Python
-- NumPy
-- Pandas
-- Scikit-learn
-- OpenSMILE
-- Librosa
-- CustomTkinter
-- Joblib
-
-## 🤖 Machine Learning Model
-
-The regression model uses:
-
-- HistGradientBoostingRegressor
-- MultiOutputRegressor
-- SimpleImputer (Median Strategy)
-
-The model predicts continuous Valence and Arousal values rather than directly predicting mood categories.
-
-## 📈 Model Evaluation
-
-Five-fold cross-validation results:
-
-| Metric | Valence | Arousal |
-|---|---:|---:|
-| MAE | 0.6633 | 0.6492 |
-| R² | 0.492 | 0.588 |
-
-Four-class evaluation:
-
-| Metric | Score |
-|---|---:|
-| Accuracy | 0.64 |
-| Macro F1-score | 0.49 |
-| Weighted F1-score | 0.62 |
-
-These results indicate that the model has moderate predictive performance, with differences in performance across emotional categories.
-
-## 🖥️ Application Features
-
-- Select an audio file.
-- Play music.
-- Extract audio features.
-- Predict Valence and Arousal.
-- Display the predicted mood category.
-- Present results through a graphical user interface.
-
-## 📂 Project Structure
-
-```text
-Music-Mood-AI/
-│
-├── models/
-│   └── music_mood_model.joblib
-│
-├── src/
-│
-├── main.py
-├── requirements.txt
-├── run.bat
-├── .gitignore
-└── README.md
-```
-
-## 🚀 Installation
-
-Clone the repository:
-
-```bash
-git clone https://github.com/USERNAME/Music-Mood-AI.git
-cd Music-Mood-AI
-```
-
-Create a virtual environment:
-
-```bash
-python -m venv .venv
-```
-
-Activate it on Windows:
-
-```bash
-.venv\Scripts\activate
-```
-
-Install dependencies:
-
-```bash
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\activate
+python -m pip install --upgrade pip
 pip install -r requirements.txt
-```
-
-Run the application:
-
-```bash
 python main.py
 ```
 
-## ⚠️ Limitations
+Alternatively, double-click `run.bat` after installing the dependencies and
+placing the model in `models/`.
 
-- Model performance depends on the quality and distribution of training data.
-- The four mood categories are derived from continuous Valence and Arousal predictions.
-- Some emotional categories have fewer training samples.
-- Further validation of feature compatibility between training and inference pipelines is necessary.
-- Performance may vary across different music genres and recording conditions.
+## Training and evaluation
 
-## 🔮 Future Improvements
+The original training script used to create the supplied model was not among the
+provided files. The script in `src/` is explicitly a **reconstructed** script
+based on the documented pipeline. It expects the DEAM data in this layout:
 
-- Improve feature extraction consistency.
-- Increase training data diversity.
-- Improve recognition of underrepresented mood categories.
-- Evaluate additional Machine Learning algorithms.
-- Develop a more comprehensive music emotion recognition system.
+```text
+data/
+  raw/
+    features/
+    annotations/
+      annotations averaged per song/
+        song_level/
+          static_annotations_averaged_songs_1_2000.csv
+          static_annotations_averaged_songs_2000_2058.csv
+```
 
-## 👩‍💻 Project Information
+Run it from the project root:
 
-**Project:** Music Mood AI  
-**Field:** Computer Engineering  
-**Programming Language:** Python  
-**Application Type:** Desktop Application  
-**Machine Learning Task:** Multi-output Regression and Mood Classification
+```powershell
+python src/train_model_reconstructed.py
+```
+
+**Important:** Do not run this script over the supplied model unless you have
+verified that its feature construction exactly matches the preprocessing used
+for the existing model. The script writes a new model to `models/` and an
+evaluation report to `reports/`. Its evaluation is 5-fold cross-validation,
+not an independent held-out test-set evaluation.
+
+## Model and prediction logic
+
+The model bundle contains:
+- `model`: scikit-learn Pipeline (`SimpleImputer` + `MultiOutputRegressor`)
+- `features`: 260 expected input feature names
+- `targets`: `valence_mean`, `arousal_mean`
+
+The application checks the feature names, order, count, finite values, and
+prediction output shape before displaying results.
+
+Mood mapping uses a threshold of 5 on the DEAM 1–9 annotation scale:
+- High Valence + High Arousal: Happy / Energetic
+- High Valence + Low Arousal: Calm / Pleasant
+- Low Valence + High Arousal: Angry / Tense
+- Low Valence + Low Arousal: Sad / Melancholic
+
+## Known validation limits
+
+- The provided training script is reconstructed, not confirmed as the original
+  script that generated the supplied model.
+- A matching feature count/name/order is a structural check; it does not by
+  itself prove that training-time and inference-time feature values have the
+  same numerical distribution.
+- No independent untouched test-set result was provided in the supplied files.
+- Audio playback depends on the platform and codecs supported by pygame.
+
+These limits are documented deliberately; they should not be represented as
+completed tests without evidence.
